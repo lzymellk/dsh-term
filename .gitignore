@@ -1,0 +1,5 @@
+node_modules/
+*.tgz
+profile-package.json.bak*
+id_ed25519
+.DS_Store
