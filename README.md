@@ -46,7 +46,7 @@ pnpm pack
 dsh plugin --profile web add ./dsh-term-0.1.0.tgz
 
 # GitHub 仓库
-dsh plugin --profile web add github:lzymellk/dsh-term
+dsh plugin --profile web add github:you/dsh-term
 ```
 
 装完重启宿主，左侧边栏出现「SSH 终端」图标。
