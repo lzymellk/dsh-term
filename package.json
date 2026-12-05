@@ -1,0 +1,50 @@
+{
+  "name": "dsh-term",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "左侧边栏 SSH 远程终端（WindTerm 风格）：一键连接远程主机、交互式 shell，本地 shell 与自定义命令同样支持。",
+  "keywords": [
+    "deepseek",
+    "deepseek-harness",
+    "dsh",
+    "dsh-plugin",
+    "terminal",
+    "ssh",
+    "shell"
+  ],
+  "icon": "./icon.svg",
+  "license": "MIT",
+  "main": "lib/index.js",
+  "dependencies": {
+    "ssh2": "^1.17.0"
+  },
+  "exports": {
+    ".": "./lib/index.js",
+    "./client": "./lib/client.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib",
+    "locale",
+    "icon.svg",
+    "cordis.patch.yml",
+    "README.md",
+    "LICENSE"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-theme"
+      ]
+    }
+  }
+}
