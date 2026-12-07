@@ -3,3 +3,4 @@ node_modules/
 profile-package.json.bak*
 id_ed25519
 .DS_Store
+test/.out/

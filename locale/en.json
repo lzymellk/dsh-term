@@ -1,7 +1,7 @@
 {
   "nav": "SSH Terminal",
   "title": "SSH Terminal",
-  "subtitle": "Connect to a remote host or a local shell — an interactive command line in the WindTerm style.",
+  "subtitle": "Server monitoring + multi-tab terminal: the pinned Servers tab auto-connects and shows CPU / memory / traffic.",
   "mode": "Mode",
   "modeSsh": "SSH remote host",
   "modeShell": "Local shell",

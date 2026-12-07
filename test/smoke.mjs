@@ -1,0 +1,223 @@
+import { readFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { JSDOM } from "jsdom";
+import React from "react";
+import { createRoot } from "react-dom/client";
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+const dom = new JSDOM("<!doctype html><html><body><div id='app'></div></body></html>", {
+  url: "http://localhost:64632/",
+  pretendToBeVisual: true,
+});
+const { window } = dom;
+
+globalThis.window = window;
+globalThis.document = window.document;
+globalThis.location = window.location;
+globalThis.HTMLElement = window.HTMLElement;
+globalThis.Element = window.Element;
+globalThis.Node = window.Node;
+globalThis.getComputedStyle = window.getComputedStyle.bind(window);
+globalThis.requestAnimationFrame = (cb) => setTimeout(() => cb(Date.now()), 0);
+globalThis.cancelAnimationFrame = (id) => clearTimeout(id);
+globalThis.atob = (s) => Buffer.from(s, "base64").toString("binary");
+globalThis.btoa = (s) => Buffer.from(s, "binary").toString("base64");
+globalThis.TextDecoder = TextDecoder;
+globalThis.ResizeObserver = class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+};
+
+window.__DSH_TRANSPORT__ = { streamBaseUrl: "http://localhost:64632" };
+
+class FakeWebSocket {
+  static instances = [];
+  constructor(url) {
+    this.url = url;
+    this.readyState = 0;
+    this.sent = [];
+    this.onopen = null;
+    this.onmessage = null;
+    this.onclose = null;
+    this.onerror = null;
+    FakeWebSocket.instances.push(this);
+    setTimeout(() => {
+      this.readyState = 1;
+      if (this.onopen) this.onopen({});
+    }, 0);
+  }
+  send(data) {
+    this.sent.push(data);
+  }
+  close() {
+    this.readyState = 3;
+    const cb = this.onclose;
+    this.onclose = null;
+    if (cb) cb({});
+  }
+  deliver(obj) {
+    if (this.onmessage) this.onmessage({ data: JSON.stringify(obj) });
+  }
+  deliverRaw(data) {
+    if (this.onmessage) this.onmessage({ data });
+  }
+}
+globalThis.WebSocket = FakeWebSocket;
+window.WebSocket = FakeWebSocket;
+
+window.localStorage.setItem(
+  "dsh-term.connections",
+  JSON.stringify([
+    { id: "c1", name: "JTTI-JP", group: "JP", mode: "ssh", host: "1.2.3.4", port: "22", user: "root", auth: "password", password: "x", acceptHostKey: true },
+    { id: "c2", name: "YT-HK", group: "HK", mode: "ssh", host: "5.6.7.8", port: "22", user: "root", auth: "password", password: "x" },
+  ]),
+);
+window.localStorage.setItem("dsh-term.tabs", JSON.stringify([]));
+window.localStorage.setItem("dsh-term.active", JSON.stringify(""));
+
+let localeDict = null;
+let mainComponent = null;
+let captured = null;
+window.__ModuleLoader__ = {
+  load(def) {
+    captured = def;
+  },
+};
+const source = readFileSync(resolve(ROOT, "lib/client.js"), "utf8");
+(0, eval)(source);
+if (!captured || captured.id !== "dsh-term") throw new Error("module loader did not receive dsh-term");
+
+const mod = captured.factory((name) => {
+  if (name === "react") return React;
+  throw new Error("unexpected require: " + name);
+});
+
+const ctx = {
+  effect(fn) {
+    return fn();
+  },
+  locale: {
+    register(_ns, dict) {
+      localeDict = dict;
+    },
+    bind() {
+      return (key) => (localeDict && localeDict.zh[key] != null ? localeDict.zh[key] : key);
+    },
+  },
+  slots: {
+    inject(_name, fn) {
+      fn();
+    },
+    register(opts, component) {
+      if (opts && opts.name === "main") mainComponent = component;
+      return () => {};
+    },
+  },
+};
+mod.apply(ctx);
+if (!mainComponent) throw new Error("main slot not registered");
+
+const root = createRoot(document.getElementById("app"));
+root.render(React.createElement(mainComponent));
+await sleep(80);
+
+const text = () => document.body.textContent || "";
+const fails = [];
+let checkCount = 0;
+const ok = (cond, label) => {
+  checkCount += 1;
+  if (!cond) fails.push(label);
+};
+
+ok(text().includes("服务器"), "首屏应包含固定的「服务器」标签页");
+ok(document.querySelectorAll(".dterm-tab-pinned").length === 1, "应只有一个固定服务器标签页");
+ok(!document.querySelector('.dterm-tab-pinned [title="关闭标签"]'), "服务器标签不应有关闭按钮");
+ok(text().includes("JTTI-JP") && text().includes("YT-HK"), "应渲染已保存的服务器卡片");
+
+const tabPersisted = JSON.parse(window.localStorage.getItem("dsh-term.tabs") || "[]");
+ok(tabPersisted.length === 1 && tabPersisted[0].kind === "servers", "首次打开应把服务器标签持久化");
+ok(JSON.parse(window.localStorage.getItem("dsh-term.active") || '""') === "dsh-term-server-tab", "首次打开应激活服务器标签");
+
+// 监控 WebSocket：每个 SSH 连接一条
+const monitorSockets = () => FakeWebSocket.instances.filter((ws) => ws.url.includes("/api/dsh-term/monitor"));
+ok(monitorSockets().length === 2, "两个 SSH 连接应各建立一条监控 WebSocket");
+const connectMsg = JSON.parse(monitorSockets()[0].sent[0] || "{}");
+ok(connectMsg.type === "connect" && connectMsg.host === "1.2.3.4", "监控 WebSocket 应发送 connect + 主机信息");
+ok(text().includes("localStorage"), "服务器视图应保留明文存储提示");
+
+// 认证失败要显示本地化提示
+monitorSockets()[1].deliver({ type: "error", code: "auth", message: "SSH: All configured authentication methods failed" });
+await sleep(40);
+ok(text().includes("认证失败"), "认证失败应显示本地化提示");
+
+// 模拟监控数据
+for (const ws of monitorSockets()) {
+  ws.deliver({ type: "ready" });
+  ws.deliver({
+    type: "metrics",
+    data: {
+      hostname: "srv",
+      osName: "Ubuntu 22.04",
+      cpu: 13.8,
+      mem: 48.5,
+      memTotal: 2147483648,
+      memUsed: 1040187392,
+      load1: 0.42,
+      uptime: 50 * 86400 + 23 * 3600 + 53 * 60,
+      netRx: 12.1 * 1024,
+      netTx: 4.8 * 1024,
+      diskRead: 0,
+      diskWrite: 69.3 * 1024,
+    },
+  });
+}
+await sleep(50);
+
+ok(text().includes("13.8%") && text().includes("48.5%"), "卡片应显示 CPU / 内存百分比");
+ok(text().includes("12.1 KB/s") && text().includes("69.3 KB/s"), "卡片应显示网络与磁盘速率");
+ok(text().includes("50 天 23:53"), "卡片应显示运行时长");
+ok(text().includes("Ubuntu 22.04"), "卡片应显示系统信息");
+ok(document.querySelectorAll(".dterm-gauge-value").length >= 4, "应渲染资源仪表环");
+
+// 点击服务器卡片 → 打开终端标签页
+const card = [...document.querySelectorAll(".dterm-srv-card")].find((el) => (el.textContent || "").includes("JTTI-JP"));
+if (!card) throw new Error("未找到 JTTI-JP 卡片");
+card.dispatchEvent(new window.MouseEvent("click", { bubbles: true }));
+await sleep(80);
+
+const tabs = JSON.parse(window.localStorage.getItem("dsh-term.tabs") || "[]");
+ok(tabs.length === 2 && tabs[0].kind === "servers" && tabs[1].connId === "c1", "点击服务器应新增一个终端标签页");
+ok(text().includes("JTTI-JP"), "终端标签页应显示连接名称");
+
+const termSockets = FakeWebSocket.instances.filter((ws) => ws.url.includes("/api/dsh-term/ws"));
+ok(termSockets.length === 1, "打开终端后应建立一条终端 WebSocket");
+const termConnect = JSON.parse(termSockets[0].sent[0] || "{}");
+ok(termConnect.type === "connect" && termConnect.host === "1.2.3.4", "终端 WebSocket 应携带 SSH 连接参数");
+
+termSockets[0].deliver({ type: "ready" });
+await sleep(30);
+ok(text().includes("[已连接]"), "终端应处理 ready 消息");
+termSockets[0].deliver({ type: "data", data: Buffer.from("\x1b[32mhello-ssh\x1b[0m", "utf8").toString("base64") });
+await sleep(30);
+ok(text().includes("hello-ssh"), "终端应渲染远端输出");
+ok(!!document.querySelector(".dterm-tab-active"), "应存在激活的标签页");
+
+// 关闭服务器标签不应生效
+const pinned = document.querySelector(".dterm-tab-pinned");
+pinned.dispatchEvent(new window.MouseEvent("click", { bubbles: true }));
+await sleep(30);
+const stillThere = JSON.parse(window.localStorage.getItem("dsh-term.tabs") || "[]");
+ok(stillThere.some((t) => t.kind === "servers"), "服务器标签页应始终存在");
+
+console.log("TEXT SAMPLE:", text().slice(0, 400).replace(/\s+/g, " "));
+if (fails.length) {
+  console.error("FAILED:");
+  for (const f of fails) console.error(" - " + f);
+  process.exit(1);
+}
+console.log("SMOKE OK: " + checkCount + " assertions passed");

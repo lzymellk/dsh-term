@@ -1,7 +1,7 @@
 {
   "nav": "SSH 终端",
   "title": "SSH 终端",
-  "subtitle": "连接远程主机或本机 shell，交互式命令行（WindTerm 风格）。",
+  "subtitle": "服务器监控 + 多标签终端：首屏固定「服务器」标签页，自动连接并显示 CPU / 内存 / 流量。",
   "mode": "连接方式",
   "modeSsh": "SSH 远程主机",
   "modeShell": "本机 shell",

@@ -1,8 +1,8 @@
 {
   "name": "dsh-term",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
-  "description": "左侧边栏 SSH 远程终端（WindTerm 风格）：一键连接远程主机、交互式 shell，本地 shell 与自定义命令同样支持。",
+  "description": "左侧边栏 SSH 终端（WindTerm 风格）：服务器标签页自动连接并监控 CPU/内存/流量，点选服务器打开终端标签页。",
   "keywords": [
     "deepseek",
     "deepseek-harness",
@@ -10,13 +10,23 @@
     "dsh-plugin",
     "terminal",
     "ssh",
-    "shell"
+    "shell",
+    "monitor"
   ],
   "icon": "./icon.svg",
   "license": "MIT",
   "main": "lib/index.js",
+  "scripts": {
+    "test": "node test/host.mjs && node test/smoke.mjs",
+    "preview": "node test/preview.mjs"
+  },
   "dependencies": {
     "ssh2": "^1.17.0"
+  },
+  "devDependencies": {
+    "jsdom": "^25.0.1",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
   },
   "exports": {
     ".": "./lib/index.js",
@@ -29,6 +39,7 @@
   "files": [
     "lib",
     "locale",
+    "docs",
     "icon.svg",
     "cordis.patch.yml",
     "README.md",
