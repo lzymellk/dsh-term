@@ -102,6 +102,7 @@ await sleep(80);
 
 const monitors = FakeWebSocket.instances.filter((ws) => ws.url.includes("/monitor"));
 monitors[0].deliver({ type: "ready" });
+monitors[0].deliver({ type: "geo", data: { countryCode: "JP", country: "Japan" } });
 monitors[0].deliver({
   type: "metrics",
   data: {

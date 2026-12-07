@@ -237,6 +237,11 @@ for (const ws of monitorSockets()) {
 }
 await sleep(50);
 
+monitorSockets()[0].deliver({ type: "geo", data: { countryCode: "JP", country: "Japan" } });
+await sleep(40);
+const flagEl = document.querySelector(".dterm-flag");
+ok(!!flagEl && flagEl.textContent.includes("\u{1F1EF}"), "主机地理位置应显示国旗");
+
 ok(text().includes("13.8%") && text().includes("48.5%"), "卡片应显示 CPU / 内存百分比");
 ok(text().includes("12.1 KB/s") && text().includes("69.3 KB/s"), "卡片应显示网络与磁盘速率");
 ok(text().includes("0.42"), "卡片应显示系统负载");
@@ -299,6 +304,10 @@ document.querySelectorAll(".dterm-menu-check")[1].querySelector("input").click()
 await sleep(60);
 const gutters = [...document.querySelectorAll(".dterm-gutter")];
 ok(gutters.some((el) => /\d{2}:\d{2}:\d{2}/.test(el.textContent || "")), "开启时间后 gutter 应包含时分秒");
+ok(gutters.some((el) => /\[\d{2}:\d{2}:\d{2}\]/.test(el.textContent || "")), "时间应使用方括号");
+ok(!gutters.some((el) => (el.textContent || "").includes("--:--:--")), "未使用行不应显示时间占位");
+const gridLines = document.querySelectorAll(".dterm-grid .dterm-line").length;
+ok(gutters.length < gridLines, "未使用行不应渲染 gutter");
 ok(!!styleEl && styleEl.textContent.includes(".dterm-gutter") && styleEl.textContent.includes("user-select: none"), "行号/时间 gutter 应不可选中");
 const tabBackdrop = document.querySelector(".dterm-menu-backdrop");
 if (tabBackdrop) tabBackdrop.dispatchEvent(new window.MouseEvent("click", { bubbles: true }));
