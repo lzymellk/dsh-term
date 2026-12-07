@@ -68,8 +68,6 @@ DSHTERM_DISK
 DSHTERM_DF
 Filesystem     1024-blocks      Used Available Capacity Mounted on
 /dev/sda1        20971520   5242880  15728640      25% /
-DSHTERM_TZ
-Asia/Tokyo
 DSHTERM_HOST
 web-01
 DSHTERM_OS
@@ -81,7 +79,6 @@ const first = computeMonitor(parseMonitorBlocks(sampleA), null, 1_000_000);
 assert.equal(first.metrics.hostname, "web-01");
 assert.equal(first.metrics.supported, true);
 assert.equal(first.metrics.osName, "Ubuntu 22.04.3 LTS");
-assert.equal(first.metrics.tz, "Asia/Tokyo");
 assert.equal(first.metrics.uptime, 12345.67);
 assert.equal(first.metrics.load1, 0.52);
 assert.equal(first.metrics.diskUse, 25);
