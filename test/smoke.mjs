@@ -149,6 +149,7 @@ ok(!!fab, "服务器视图应有「新建连接」按钮");
 fab.dispatchEvent(new window.MouseEvent("click", { bubbles: true }));
 await sleep(50);
 ok(text().includes("到期日期") && text().includes("金额") && text().includes("币种") && text().includes("计费周期"), "新建连接弹窗应包含计费设置");
+ok(!text().includes("分组"), "新建连接弹窗不应再包含分组");
 
 // 自绘日历：展开后非本月日期应带浅灰类，选择后回填
 const dateBtn = document.querySelector(".dterm-date-btn");
@@ -248,6 +249,18 @@ ok(text().includes("50 天 23:53"), "卡片应显示运行时长");
 ok(text().includes("Ubuntu 22.04"), "卡片应显示系统信息");
 ok(document.querySelectorAll(".dterm-gauge-value").length >= 2, "应渲染资源仪表环");
 
+// 拖动卡片调整顺序
+const cardA = [...document.querySelectorAll(".dterm-srv-card")].find((el) => (el.textContent || "").includes("JTTI-JP"));
+const cardB = [...document.querySelectorAll(".dterm-srv-card")].find((el) => (el.textContent || "").includes("YT-HK"));
+ok(!!cardA && !!cardB, "应能找到两张服务器卡片");
+cardA.dispatchEvent(new window.Event("dragstart", { bubbles: true }));
+await sleep(20);
+cardB.dispatchEvent(new window.Event("dragover", { bubbles: true, cancelable: true }));
+cardB.dispatchEvent(new window.Event("drop", { bubbles: true, cancelable: true }));
+await sleep(40);
+const reordered = JSON.parse(window.localStorage.getItem("dsh-term.connections") || "[]");
+ok(reordered[0] && reordered[0].id === "c2" && reordered[1] && reordered[1].id === "c1", "拖拽应调整卡片顺序");
+
 // 点击服务器卡片 → 打开终端标签页
 const card = [...document.querySelectorAll(".dterm-srv-card")].find((el) => (el.textContent || "").includes("JTTI-JP"));
 if (!card) throw new Error("未找到 JTTI-JP 卡片");
@@ -270,6 +283,26 @@ termSockets[0].deliver({ type: "data", data: Buffer.from("\x1b[32mhello-ssh\x1b[
 await sleep(30);
 ok(text().includes("hello-ssh"), "终端应渲染远端输出");
 ok(!!document.querySelector(".dterm-tab-active"), "应存在激活的标签页");
+
+// 终端标签「⋯」菜单：显示行号 / 时间
+const styleEl = document.querySelector('style[data-dsh-plugin="dsh-term"]');
+const moreBtn = document.querySelector(".dterm-tab-more");
+ok(!!moreBtn, "终端标签应有「更多」按钮");
+moreBtn.dispatchEvent(new window.MouseEvent("click", { bubbles: true }));
+await sleep(40);
+ok(document.querySelectorAll(".dterm-menu-check").length >= 2, "「更多」菜单应包含行号与时间选项");
+document.querySelectorAll(".dterm-menu-check")[0].querySelector("input").click();
+await sleep(60);
+ok(document.querySelectorAll(".dterm-gutter").length > 0, "开启行号后终端应渲染 gutter");
+ok(/^\s*\d+/.test((document.querySelector(".dterm-gutter") || {}).textContent || ""), "gutter 应包含行号");
+document.querySelectorAll(".dterm-menu-check")[1].querySelector("input").click();
+await sleep(60);
+const gutters = [...document.querySelectorAll(".dterm-gutter")];
+ok(gutters.some((el) => /\d{2}:\d{2}:\d{2}/.test(el.textContent || "")), "开启时间后 gutter 应包含时分秒");
+ok(!!styleEl && styleEl.textContent.includes(".dterm-gutter") && styleEl.textContent.includes("user-select: none"), "行号/时间 gutter 应不可选中");
+const tabBackdrop = document.querySelector(".dterm-menu-backdrop");
+if (tabBackdrop) tabBackdrop.dispatchEvent(new window.MouseEvent("click", { bubbles: true }));
+await sleep(30);
 
 // 关闭服务器标签不应生效
 const pinned = document.querySelector(".dterm-tab-pinned");
