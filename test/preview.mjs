@@ -64,9 +64,13 @@ class FakeWebSocket {
 globalThis.WebSocket = FakeWebSocket;
 window.WebSocket = FakeWebSocket;
 
+const pad2 = (n) => String(n).padStart(2, "0");
+const ymd = (d) => d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate());
+const plusDays = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return ymd(d); };
+
 window.localStorage.setItem("dsh-term.connections", JSON.stringify([
-  { id: "c1", name: "JTTI-JP", group: "JP", mode: "ssh", host: "103.55.12.8", port: "22", user: "root", auth: "password", password: "x", acceptHostKey: true },
-  { id: "c2", name: "YT-HK", group: "HK", mode: "ssh", host: "45.77.9.21", port: "22", user: "root", auth: "password", password: "wrong" },
+  { id: "c1", name: "JTTI-JP", group: "JP", mode: "ssh", host: "103.55.12.8", port: "22", user: "root", auth: "password", password: "x", acceptHostKey: true, expireDate: plusDays(5), amount: "12", currency: "USD", period: "monthly" },
+  { id: "c2", name: "YT-HK", group: "HK", mode: "ssh", host: "45.77.9.21", port: "22", user: "root", auth: "password", password: "wrong", expireDate: plusDays(120), amount: "60", currency: "USD", period: "yearly" },
   { id: "c3", name: "本机 Shell", group: "", mode: "shell", shell: "bash -l" },
 ]));
 window.localStorage.setItem("dsh-term.tabs", JSON.stringify([]));
@@ -103,8 +107,11 @@ monitors[0].deliver({
   data: {
     hostname: "jtti-jp", osName: "Debian GNU/Linux 12 (bookworm)",
     cpu: 13.8, mem: 48.5, memTotal: 8589934592, memUsed: 4162916352, load1: 0.42,
+    swap: 6.2, swapTotal: 2147483648, swapUsed: 133143986,
+    procTotal: 186,
     uptime: 50 * 86400 + 23 * 3600 + 53 * 60,
     netRx: 12.1 * 1024, netTx: 4.8 * 1024, diskRead: 0, diskWrite: 69.3 * 1024,
+    diskUse: 43, diskTotal: 64424509440, diskUsed: 27710401280,
   },
 });
 monitors[1].deliver({ type: "error", code: "auth", message: "SSH: All configured authentication methods failed" });
@@ -116,6 +123,22 @@ function page(width, height) {
 <html lang="zh-CN"><head><meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <style>
+:root {
+  --dsw-alias-bg-layer-1: #2a2018;
+  --dsw-alias-bg-layer-2: #211a14;
+  --dsw-alias-border-l1: #3a2c20;
+  --dsw-alias-border-l2: #4a3726;
+  --dsw-alias-border-l3: #5a4a3c;
+  --dsw-alias-label-primary: #f4ece3;
+  --dsw-alias-label-secondary: #b7a795;
+  --dsw-alias-label-error: #ff8a8a;
+  --dsw-alias-interactive-bg-hover: #33261c;
+  --dsw-focus-ring-color: #ff8a1f;
+  --dsw-radius-sm: 8px;
+  --dsw-radius-md: 12px;
+  --dsw-radius-lg: 16px;
+  --dsw-elevation-prominent: 0 16px 40px rgba(0, 0, 0, .55);
+}
 html, body { margin: 0; padding: 0; background: #0f0d0b; font-family: system-ui, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif; }
 #root { width: ${width}px; height: ${height}px; display: flex; }
 #app { display: flex; width: 100%; height: 100%; }
@@ -126,4 +149,26 @@ ${css}
 
 writeFileSync(resolve(OUT, "preview.html"), page(430, 880), "utf8");
 writeFileSync(resolve(OUT, "preview-wide.html"), page(960, 760), "utf8");
+writeFileSync(resolve(OUT, "preview-desktop.html"), page(1360, 820), "utf8");
+
+// 额外生成「新建连接」弹窗预览（含计费字段）
+const fab = document.querySelector(".dterm-fab");
+if (fab) {
+  fab.dispatchEvent(new window.MouseEvent("click", { bubbles: true }));
+  await sleep(80);
+  const dateBtn = document.querySelector(".dterm-date-btn");
+  if (dateBtn) {
+    // jsdom 没有真实布局；给日期按钮一个近似矩形，让预览里的日历锚定在表单附近
+    const origRect = window.Element.prototype.getBoundingClientRect;
+    window.Element.prototype.getBoundingClientRect = function () {
+      if (this.classList && this.classList.contains("dterm-date-btn")) {
+        return { left: 96, top: 642, right: 600, bottom: 674, width: 504, height: 32, x: 96, y: 642, toJSON() { return this; } };
+      }
+      return origRect.call(this);
+    };
+    dateBtn.dispatchEvent(new window.MouseEvent("click", { bubbles: true }));
+    await sleep(80);
+  }
+  writeFileSync(resolve(OUT, "preview-modal.html"), page(720, 980), "utf8");
+}
 console.log("preview written to", OUT);

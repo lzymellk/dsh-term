@@ -37,6 +37,7 @@ assert.equal(typeof healed.prototype.connect, "function");
 assert.ok(MONITOR_CMD.includes("/proc/stat"));
 assert.ok(MONITOR_CMD.includes("/proc/meminfo"));
 assert.ok(MONITOR_CMD.includes("DSHTERM_NET"));
+assert.ok(MONITOR_CMD.includes("DSHTERM_DF"));
 
 const sampleA = `DSHTERM_UPTIME
 12345.67 23456.78
@@ -51,6 +52,8 @@ MemFree:          512000 kB
 MemAvailable:    1024000 kB
 Buffers:           10000 kB
 Cached:           400000 kB
+SwapTotal:       1048576 kB
+SwapFree:         524288 kB
 DSHTERM_NET
 Inter-|   Receive                                                |  Transmit
  face |bytes    packets errs drop fifo frame compressed multicast|bytes    packets errs drop fifo colls carrier compressed
@@ -62,6 +65,9 @@ DSHTERM_DISK
    8       0 sda 1000 0 5000 100 2000 0 8000 200 0 0 0 0 0 0
    8       1 sda1 900 0 4000 100 1900 0 7000 200 0 0 0 0 0 0
    7       0 loop0 10 0 20 0 10 0 20 0 0 0 0 0 0 0
+DSHTERM_DF
+Filesystem     1024-blocks      Used Available Capacity Mounted on
+/dev/sda1        20971520   5242880  15728640      25% /
 DSHTERM_HOST
 web-01
 DSHTERM_OS
@@ -75,6 +81,9 @@ assert.equal(first.metrics.supported, true);
 assert.equal(first.metrics.osName, "Ubuntu 22.04.3 LTS");
 assert.equal(first.metrics.uptime, 12345.67);
 assert.equal(first.metrics.load1, 0.52);
+assert.equal(first.metrics.diskUse, 25);
+assert.equal(first.metrics.diskTotal, 20971520 * 1024);
+assert.equal(first.metrics.diskUsed, 5242880 * 1024);
 assert.equal(first.metrics.cpu, null, "首次采样没有 CPU 差值");
 assert.equal(first.metrics.memTotal, 2048000 * 1024);
 assert.equal(first.metrics.memUsed, 1024000 * 1024);
@@ -100,6 +109,9 @@ DSHTERM_NET
   eth0: 1204800 0 0 0 0 0 0 0 2102400 0 0 0 0 0 0 0
 DSHTERM_DISK
    8       0 sda 1100 0 6024 100 2100 0 10048 200 0 0 0 0 0 0
+DSHTERM_DF
+Filesystem     1024-blocks      Used Available Capacity Mounted on
+/dev/sda1        20971520   6291456  14680064      30% /
 DSHTERM_HOST
 web-01
 DSHTERM_OS

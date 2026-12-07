@@ -70,10 +70,14 @@ class FakeWebSocket {
 globalThis.WebSocket = FakeWebSocket;
 window.WebSocket = FakeWebSocket;
 
+const pad2 = (n) => String(n).padStart(2, "0");
+const ymd = (d) => d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate());
+const soonDate = new Date(); soonDate.setDate(soonDate.getDate() + 3);
+
 window.localStorage.setItem(
   "dsh-term.connections",
   JSON.stringify([
-    { id: "c1", name: "JTTI-JP", group: "JP", mode: "ssh", host: "1.2.3.4", port: "22", user: "root", auth: "password", password: "x", acceptHostKey: true },
+    { id: "c1", name: "JTTI-JP", group: "JP", mode: "ssh", host: "1.2.3.4", port: "22", user: "root", auth: "password", password: "x", acceptHostKey: true, expireDate: ymd(soonDate), amount: "25", currency: "CNY", period: "monthly" },
     { id: "c2", name: "YT-HK", group: "HK", mode: "ssh", host: "5.6.7.8", port: "22", user: "root", auth: "password", password: "x" },
   ]),
 );
@@ -139,6 +143,32 @@ ok(document.querySelectorAll(".dterm-tab-pinned").length === 1, "应只有一个
 ok(!document.querySelector('.dterm-tab-pinned [title="关闭标签"]'), "服务器标签不应有关闭按钮");
 ok(text().includes("JTTI-JP") && text().includes("YT-HK"), "应渲染已保存的服务器卡片");
 
+// 新建连接弹窗应提供到期日期 / 金额 / 币种 / 计费周期
+const fab = document.querySelector(".dterm-fab");
+ok(!!fab, "服务器视图应有「新建连接」按钮");
+fab.dispatchEvent(new window.MouseEvent("click", { bubbles: true }));
+await sleep(50);
+ok(text().includes("到期日期") && text().includes("金额") && text().includes("币种") && text().includes("计费周期"), "新建连接弹窗应包含计费设置");
+
+// 自绘日历：展开后非本月日期应带浅灰类，选择后回填
+const dateBtn = document.querySelector(".dterm-date-btn");
+ok(!!dateBtn, "应有自绘日期选择按钮");
+dateBtn.dispatchEvent(new window.MouseEvent("click", { bubbles: true }));
+await sleep(40);
+ok(!!document.querySelector(".dterm-cal"), "点击到期日期应展开日历");
+ok(document.querySelectorAll(".dterm-cal-out").length > 0, "非本月日期应带浅灰样式类");
+const todayBtn = document.querySelector(".dterm-cal-todaybtn");
+ok(!!todayBtn, "日历应提供「今天」按钮");
+todayBtn.dispatchEvent(new window.MouseEvent("click", { bubbles: true }));
+await sleep(40);
+ok(!document.querySelector(".dterm-cal"), "选择日期后日历应收起");
+ok((document.querySelector(".dterm-date-btn") || {}).textContent.includes(ymd(new Date())), "选择后应回填今天日期");
+
+const closeBtn = document.querySelector(".dterm-modal .dterm-close");
+if (closeBtn) closeBtn.dispatchEvent(new window.MouseEvent("click", { bubbles: true }));
+await sleep(30);
+ok(!document.querySelector(".dterm-overlay"), "关闭后弹窗应消失");
+
 const tabPersisted = JSON.parse(window.localStorage.getItem("dsh-term.tabs") || "[]");
 ok(tabPersisted.length === 1 && tabPersisted[0].kind === "servers", "首次打开应把服务器标签持久化");
 ok(JSON.parse(window.localStorage.getItem("dsh-term.active") || '""') === "dsh-term-server-tab", "首次打开应激活服务器标签");
@@ -168,12 +198,19 @@ for (const ws of monitorSockets()) {
       mem: 48.5,
       memTotal: 2147483648,
       memUsed: 1040187392,
+      swap: 3,
+      swapTotal: 1073741824,
+      swapUsed: 32212254,
       load1: 0.42,
+      procTotal: 312,
       uptime: 50 * 86400 + 23 * 3600 + 53 * 60,
       netRx: 12.1 * 1024,
       netTx: 4.8 * 1024,
       diskRead: 0,
       diskWrite: 69.3 * 1024,
+      diskUse: 25,
+      diskTotal: 42949672960,
+      diskUsed: 10737418240,
     },
   });
 }
@@ -181,6 +218,12 @@ await sleep(50);
 
 ok(text().includes("13.8%") && text().includes("48.5%"), "卡片应显示 CPU / 内存百分比");
 ok(text().includes("12.1 KB/s") && text().includes("69.3 KB/s"), "卡片应显示网络与磁盘速率");
+ok(text().includes("0.42"), "卡片应显示系统负载");
+ok(text().includes("25.0%"), "卡片应显示磁盘占用率");
+ok(!text().includes("交换") && !text().includes("进程"), "卡片不应再显示交换与进程");
+ok(text().includes("¥25 / 每月"), "卡片应显示金额与计费周期");
+ok(text().includes("到期 " + ymd(soonDate)), "卡片应显示到期日期");
+ok(text().includes("剩余 3 天"), "临近到期应醒目显示剩余天数");
 ok(text().includes("50 天 23:53"), "卡片应显示运行时长");
 ok(text().includes("Ubuntu 22.04"), "卡片应显示系统信息");
 ok(document.querySelectorAll(".dterm-gauge-value").length >= 2, "应渲染资源仪表环");
@@ -215,9 +258,22 @@ await sleep(30);
 const stillThere = JSON.parse(window.localStorage.getItem("dsh-term.tabs") || "[]");
 ok(stillThere.some((t) => t.kind === "servers"), "服务器标签页应始终存在");
 
-// ---- 超时与“失败不自动重连”场景：重新挂载后不发送任何监控数据 ----
+// ---- 切走再回来：监控不重建、直接沿用上次数据 ----
+const countMonitors = () => FakeWebSocket.instances.filter((ws) => ws.url.includes("/api/dsh-term/monitor")).length;
+const beforeSwitch = countMonitors();
 root.unmount();
-await sleep(60);
+await sleep(50);
+const holder = document.createElement("div");
+document.body.appendChild(holder);
+const rootHold = createRoot(holder);
+rootHold.render(React.createElement(mainComponent));
+await sleep(80);
+ok(countMonitors() === beforeSwitch, "切回服务器页不应重建监控连接");
+ok((holder.textContent || "").includes("13.8%") && (holder.textContent || "").includes("JTTI-JP"), "切回应沿用上次监控数据");
+rootHold.unmount();
+await sleep(40);
+
+// ---- 超时与“失败不自动重连”场景：重新挂载后不发送任何监控数据 ----
 window.localStorage.setItem(
   "dsh-term.connections",
   JSON.stringify([
