@@ -313,7 +313,8 @@ ok(gutters.length < gridLines, "未使用行不应渲染 gutter");
 ok(!!styleEl && styleEl.textContent.includes(".dterm-gutter") && styleEl.textContent.includes("user-select: none"), "行号/时间 gutter 应不可选中");
 const tabBackdrop = document.querySelector(".dterm-menu-backdrop");
 if (tabBackdrop) tabBackdrop.dispatchEvent(new window.MouseEvent("click", { bubbles: true }));
-await sleep(30);
+await sleep(40);
+ok(document.activeElement && document.activeElement.classList.contains("dterm-keycatcher"), "关闭「⋯」菜单后应自动聚焦终端");
 
 // 关闭服务器标签不应生效
 const pinned = document.querySelector(".dterm-tab-pinned");

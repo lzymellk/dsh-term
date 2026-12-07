@@ -211,7 +211,7 @@ if (pinCard) {
   const termWs = FakeWebSocket.instances.filter((ws) => ws.url.includes("/api/dsh-term/ws"))[0];
   if (termWs) {
     termWs.deliver({ type: "ready" });
-    const termText = "\x1b[32mroot@jtti-jp\x1b[0m:~# ls -la\r\n总计 12\r\n-rw-r--r-- 1 root root   12 Dec  8 01:20 a.txt\r\ndrwxr-xr-x 2 root root 4096 Dec  8 01:20 dir\r\n-rw-r--r-- 1 root root  233 Dec  8 01:20 b.log\r\n\x1b[32mroot@jtti-jp\x1b[0m:~# uptime\r\n 01:20:33 up 50 days, 23:53,  1 user,  load average: 0.42, 0.31, 0.28\r\n\x1b[32mroot@jtti-jp\x1b[0m:~# ";
+    const termText = "\x1b[32mroot@jtti-jp\x1b[0m:~# ls -la\r\n总计 12\r\n-rw-r--r-- 1 root root   12 Dec  8 01:20 a.txt\r\ndrwxr-xr-x 2 root root 4096 Dec  8 01:20 dir\r\n-rw-r--r-- 1 root root  233 Dec  8 01:20 b.log\r\n\r\n\x1b[32mroot@jtti-jp\x1b[0m:~# uptime\r\n 01:20:33 up 50 days, 23:53,  1 user,  load average: 0.42, 0.31, 0.28\r\n\x1b[32mroot@jtti-jp\x1b[0m:~# ";
     termWs.deliver({ type: "data", data: Buffer.from(termText, "utf8").toString("base64") });
     await sleep(100);
     const more = document.querySelector(".dterm-tab-more");
