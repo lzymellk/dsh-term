@@ -169,6 +169,26 @@ if (closeBtn) closeBtn.dispatchEvent(new window.MouseEvent("click", { bubbles: t
 await sleep(30);
 ok(!document.querySelector(".dterm-overlay"), "关闭后弹窗应消失");
 
+// 主题色：设置菜单切换并持久化
+const gear = document.querySelector(".dterm-icon-btn");
+ok(!!gear, "应有右上角设置按钮");
+gear.dispatchEvent(new window.MouseEvent("click", { bubbles: true }));
+await sleep(40);
+ok(!!document.querySelector(".dterm-swatches"), "设置菜单应包含主题色选择");
+ok(document.querySelectorAll(".dterm-swatch").length >= 4, "应提供多个主主题色");
+const panel = document.querySelector(".dterm-panel");
+ok(panel.getAttribute("data-theme") === "orange", "默认主题应为橙色");
+const blueSwatch = document.querySelector('.dterm-swatch[data-theme="blue"]');
+ok(!!blueSwatch, "应有蓝色主题选项");
+blueSwatch.dispatchEvent(new window.MouseEvent("click", { bubbles: true }));
+await sleep(30);
+ok(panel.getAttribute("data-theme") === "blue", "点击主题色应切换 data-theme");
+ok(JSON.parse(window.localStorage.getItem("dsh-term.theme") || '""') === "blue", "主题色应写入 localStorage");
+const settingsBackdrop = document.querySelector(".dterm-menu-backdrop");
+if (settingsBackdrop) settingsBackdrop.dispatchEvent(new window.MouseEvent("click", { bubbles: true }));
+await sleep(30);
+ok(!document.querySelector(".dterm-menu"), "点击背景应关闭设置菜单");
+
 const tabPersisted = JSON.parse(window.localStorage.getItem("dsh-term.tabs") || "[]");
 ok(tabPersisted.length === 1 && tabPersisted[0].kind === "servers", "首次打开应把服务器标签持久化");
 ok(JSON.parse(window.localStorage.getItem("dsh-term.active") || '""') === "dsh-term-server-tab", "首次打开应激活服务器标签");

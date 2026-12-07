@@ -151,6 +151,33 @@ writeFileSync(resolve(OUT, "preview.html"), page(430, 880), "utf8");
 writeFileSync(resolve(OUT, "preview-wide.html"), page(960, 760), "utf8");
 writeFileSync(resolve(OUT, "preview-desktop.html"), page(1360, 820), "utf8");
 
+// 设置菜单预览（主题色）
+const gear = document.querySelector(".dterm-icon-btn");
+if (gear) {
+  const origRect = window.Element.prototype.getBoundingClientRect;
+  window.Element.prototype.getBoundingClientRect = function () {
+    if (this.classList && this.classList.contains("dterm-icon-btn")) {
+      return { left: 1286, top: 37, right: 1322, bottom: 73, width: 36, height: 36, x: 1286, y: 37, toJSON() { return this; } };
+    }
+    return origRect.call(this);
+  };
+  gear.dispatchEvent(new window.MouseEvent("click", { bubbles: true }));
+  window.Element.prototype.getBoundingClientRect = origRect;
+  await sleep(80);
+  writeFileSync(resolve(OUT, "preview-settings.html"), page(1360, 520), "utf8");
+  const back = document.querySelector(".dterm-menu-backdrop");
+  if (back) back.dispatchEvent(new window.MouseEvent("click", { bubbles: true }));
+  await sleep(40);
+}
+
+// 蓝色主题预览（验证 data-theme 生效）
+const panelEl = document.querySelector(".dterm-panel");
+if (panelEl) {
+  panelEl.setAttribute("data-theme", "blue");
+  writeFileSync(resolve(OUT, "preview-theme-blue.html"), page(1360, 520), "utf8");
+  panelEl.setAttribute("data-theme", "orange");
+}
+
 // 额外生成「新建连接」弹窗预览（含计费字段）
 const fab = document.querySelector(".dterm-fab");
 if (fab) {
