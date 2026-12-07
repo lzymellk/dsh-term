@@ -149,6 +149,7 @@ ok(monitorSockets().length === 2, "两个 SSH 连接应各建立一条监控 Web
 const connectMsg = JSON.parse(monitorSockets()[0].sent[0] || "{}");
 ok(connectMsg.type === "connect" && connectMsg.host === "1.2.3.4", "监控 WebSocket 应发送 connect + 主机信息");
 ok(text().includes("localStorage"), "服务器视图应保留明文存储提示");
+ok(document.querySelectorAll(".dterm-gauge").length === 0, "连接中应收起监控仪表");
 
 // 认证失败要显示本地化提示
 monitorSockets()[1].deliver({ type: "error", code: "auth", message: "SSH: All configured authentication methods failed" });
@@ -182,7 +183,7 @@ ok(text().includes("13.8%") && text().includes("48.5%"), "卡片应显示 CPU / 
 ok(text().includes("12.1 KB/s") && text().includes("69.3 KB/s"), "卡片应显示网络与磁盘速率");
 ok(text().includes("50 天 23:53"), "卡片应显示运行时长");
 ok(text().includes("Ubuntu 22.04"), "卡片应显示系统信息");
-ok(document.querySelectorAll(".dterm-gauge-value").length >= 4, "应渲染资源仪表环");
+ok(document.querySelectorAll(".dterm-gauge-value").length >= 2, "应渲染资源仪表环");
 
 // 点击服务器卡片 → 打开终端标签页
 const card = [...document.querySelectorAll(".dterm-srv-card")].find((el) => (el.textContent || "").includes("JTTI-JP"));

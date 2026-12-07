@@ -1,5 +1,21 @@
 import assert from "node:assert/strict";
-import { parseMonitorBlocks, computeMonitor, MONITOR_CMD, buildSshOptions } from "../lib/index.js";
+import {
+  parseMonitorBlocks,
+  computeMonitor,
+  MONITOR_CMD,
+  buildSshOptions,
+  findSshClient,
+  loadSsh2Client,
+} from "../lib/index.js";
+
+const RealClient = await loadSsh2Client();
+assert.equal(typeof RealClient, "function");
+assert.equal(typeof RealClient.prototype.connect, "function");
+assert.equal(findSshClient({ Client: RealClient }, 0, new Set()), RealClient);
+assert.equal(findSshClient({ default: { Client: RealClient } }, 0, new Set()), RealClient);
+assert.equal(findSshClient({ Client: { default: RealClient } }, 0, new Set()), RealClient);
+assert.equal(findSshClient({ default: RealClient }, 0, new Set()), RealClient);
+assert.equal(findSshClient({ Client: {} }, 0, new Set()), null, "非构造函数不应被当作 Client");
 
 assert.ok(MONITOR_CMD.includes("/proc/stat"));
 assert.ok(MONITOR_CMD.includes("/proc/meminfo"));
