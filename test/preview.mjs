@@ -198,6 +198,13 @@ if (fab) {
     await sleep(80);
   }
   writeFileSync(resolve(OUT, "preview-modal.html"), page(720, 980), "utf8");
+  if (dateBtn) { dateBtn.dispatchEvent(new window.MouseEvent("click", { bubbles: true })); await sleep(80); }
+  const regionBtn = document.querySelector(".dterm-region-btn");
+  if (regionBtn) {
+    regionBtn.dispatchEvent(new window.MouseEvent("click", { bubbles: true }));
+    await sleep(150);
+    writeFileSync(resolve(OUT, "preview-region.html"), page(720, 980), "utf8");
+  }
   const closeBtn = document.querySelector(".dterm-modal .dterm-close");
   if (closeBtn) closeBtn.dispatchEvent(new window.MouseEvent("click", { bubbles: true }));
   await sleep(50);
