@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createRequire } from "node:module";
 import {
   parseMonitorBlocks,
   computeMonitor,
@@ -16,6 +17,22 @@ assert.equal(findSshClient({ default: { Client: RealClient } }, 0, new Set()), R
 assert.equal(findSshClient({ Client: { default: RealClient } }, 0, new Set()), RealClient);
 assert.equal(findSshClient({ default: RealClient }, 0, new Set()), RealClient);
 assert.equal(findSshClient({ Client: {} }, 0, new Set()), null, "非构造函数不应被当作 Client");
+
+// 模拟宿主先经 ESM 加载 ssh2 后留下的半初始化缓存：Client 是空对象
+const req = createRequire(import.meta.url);
+const mainPath = req.resolve("ssh2");
+req.cache[mainPath] = {
+  id: mainPath,
+  filename: mainPath,
+  loaded: true,
+  exports: { Client: {}, Server: function Server() {} },
+  children: [],
+  paths: [],
+};
+assert.equal(typeof req("ssh2").Client, "object", "缓存确实被污染");
+const healed = await loadSsh2Client();
+assert.equal(typeof healed, "function", "清理缓存后应能拿到 Client 构造函数");
+assert.equal(typeof healed.prototype.connect, "function");
 
 assert.ok(MONITOR_CMD.includes("/proc/stat"));
 assert.ok(MONITOR_CMD.includes("/proc/meminfo"));

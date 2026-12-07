@@ -215,6 +215,30 @@ await sleep(30);
 const stillThere = JSON.parse(window.localStorage.getItem("dsh-term.tabs") || "[]");
 ok(stillThere.some((t) => t.kind === "servers"), "服务器标签页应始终存在");
 
+// ---- 超时与“失败不自动重连”场景：重新挂载后不发送任何监控数据 ----
+root.unmount();
+await sleep(60);
+window.localStorage.setItem(
+  "dsh-term.connections",
+  JSON.stringify([
+    { id: "c9", name: "SLOW-HOST", mode: "ssh", host: "10.0.0.9", port: "22", user: "root", auth: "password", password: "x" },
+  ]),
+);
+window.localStorage.setItem("dsh-term.tabs", JSON.stringify([]));
+const baseMonitorCount = FakeWebSocket.instances.filter((ws) => ws.url.includes("/api/dsh-term/monitor")).length;
+const app2 = document.createElement("div");
+document.body.appendChild(app2);
+const root2 = createRoot(app2);
+root2.render(React.createElement(mainComponent));
+await sleep(100);
+const monitorCountBefore = FakeWebSocket.instances.filter((ws) => ws.url.includes("/api/dsh-term/monitor")).length;
+ok(monitorCountBefore - baseMonitorCount === 1, "新面板应只建立一条监控连接");
+await sleep(10600);
+const text2 = app2.textContent || "";
+ok(text2.includes("监控超时"), "10 秒拿不到监控数据应判超时");
+const monitorCountAfter = FakeWebSocket.instances.filter((ws) => ws.url.includes("/api/dsh-term/monitor")).length;
+ok(monitorCountAfter === monitorCountBefore, "监控失败后不应自动重连");root2.unmount();
+
 console.log("TEXT SAMPLE:", text().slice(0, 400).replace(/\s+/g, " "));
 if (fails.length) {
   console.error("FAILED:");
