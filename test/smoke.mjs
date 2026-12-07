@@ -237,10 +237,12 @@ for (const ws of monitorSockets()) {
 }
 await sleep(50);
 
-monitorSockets()[0].deliver({ type: "geo", data: { countryCode: "JP", country: "Japan" } });
+const flagByName = document.querySelector("img.dterm-flag");
+ok(!!flagByName && String(flagByName.getAttribute("src")).includes("/jp.svg"), "连接名中的地区应显示国旗图片");
+monitorSockets()[0].deliver({ type: "geo", data: { countryCode: "JP", country: "Japan", ip: "1.2.3.4" } });
 await sleep(40);
-const flagEl = document.querySelector(".dterm-flag");
-ok(!!flagEl && flagEl.textContent.includes("\u{1F1EF}"), "主机地理位置应显示国旗");
+const flagEl = document.querySelector("img.dterm-flag");
+ok(!!flagEl && String(flagEl.getAttribute("src")).includes("/jp.svg"), "主机地理位置应显示国旗图片");
 
 ok(text().includes("13.8%") && text().includes("48.5%"), "卡片应显示 CPU / 内存百分比");
 ok(text().includes("12.1 KB/s") && text().includes("69.3 KB/s"), "卡片应显示网络与磁盘速率");
