@@ -73,16 +73,18 @@ dsh-term/
 
 ### 桌面版 DSH（推荐）
 
+> `dsh-term` 在 npm 上已被他人占用，本插件发布为 scoped 包 **`@lzymellk/dsh-term`**；下文的包名均按此填写。
+
 ```bash
 # npm 包（发布后）
-dsh plugin --profile web add dsh-term
+dsh plugin --profile web add @lzymellk/dsh-term
 
-# 本地 tarball 开发
+# 本地 tarball 开发（scoped 包的 tarball 名为 lzymellk-dsh-term-x.y.z.tgz）
 pnpm pack
-dsh plugin --profile web add ./dsh-term-0.2.46.tgz
+dsh plugin --profile web add ./lzymellk-dsh-term-0.2.46.tgz
 
 # GitHub 仓库
-dsh plugin --profile web add github:you/dsh-term
+dsh plugin --profile web add github:lzymellk/dsh-term
 ```
 
 装完重启宿主，左侧边栏出现「SSH 终端」图标。
