@@ -360,6 +360,66 @@ ok(text2.includes("监控超时"), "10 秒拿不到监控数据应判超时");
 const monitorCountAfter = FakeWebSocket.instances.filter((ws) => ws.url.includes("/api/dsh-term/monitor")).length;
 ok(monitorCountAfter === monitorCountBefore, "监控失败后不应自动重连");root2.unmount();
 
+// ---- 成功连上过再断开：自动重连一次；重连成功后再武装一次；重连失败停止 ----
+await sleep(60);
+window.localStorage.setItem(
+  "dsh-term.connections",
+  JSON.stringify([
+    { id: "c1", name: "JTTI-JP", mode: "ssh", host: "1.2.3.4", port: "22", user: "root", auth: "password", password: "x" },
+  ]),
+);
+window.localStorage.setItem("dsh-term.tabs", JSON.stringify([]));
+const app3 = document.createElement("div");
+document.body.appendChild(app3);
+const root3 = createRoot(app3);
+root3.render(React.createElement(mainComponent));
+await sleep(100);
+
+const monitorList = () => FakeWebSocket.instances.filter((ws) => ws.url.includes("/api/dsh-term/monitor"));
+const text3 = () => app3.textContent || "";
+const metrics3 = {
+  hostname: "srv",
+  osName: "Ubuntu 22.04",
+  cpu: 13.8,
+  mem: 48.5,
+  load1: 0.42,
+  uptime: 50 * 86400 + 23 * 3600 + 53 * 60,
+  netRx: 12.1 * 1024,
+  netTx: 4.8 * 1024,
+  diskRead: 0,
+  diskWrite: 69.3 * 1024,
+};
+
+const firstFresh = monitorList()[monitorList().length - 1];
+firstFresh.deliver({ type: "ready" });
+firstFresh.deliver({ type: "metrics", data: metrics3 });
+await sleep(60);
+ok(text3().includes("13.8%"), "新面板首次连接应显示监控数据");
+
+const socketsAfterFirst = monitorList().length;
+firstFresh.close();
+await sleep(300);
+ok(text3().includes("自动重连中"), "断开后应显示「自动重连中…」");
+await sleep(1200);
+ok(monitorList().length === socketsAfterFirst + 1, "断开后应自动重连一次");
+
+const secondFresh = monitorList()[monitorList().length - 1];
+secondFresh.deliver({ type: "ready" });
+secondFresh.deliver({ type: "metrics", data: metrics3 });
+await sleep(60);
+ok(text3().includes("13.8%"), "自动重连成功应恢复监控");
+const socketsAfterSecond = monitorList().length;
+secondFresh.close();
+await sleep(1500);
+ok(monitorList().length === socketsAfterSecond + 1, "重连成功后再断开，应再自动重连一次");
+
+const thirdFresh = monitorList()[monitorList().length - 1];
+thirdFresh.close();
+await sleep(1500);
+ok(monitorList().length === socketsAfterSecond + 1, "自动重连失败后不应继续重连");
+ok(text3().includes("已断开") || text3().includes("监控失败"), "重连失败应回到错误状态");
+root3.unmount();
+
 console.log("TEXT SAMPLE:", text().slice(0, 400).replace(/\s+/g, " "));
 if (fails.length) {
   console.error("FAILED:");
