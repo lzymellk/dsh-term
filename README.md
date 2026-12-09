@@ -79,7 +79,7 @@ dsh plugin --profile web add dsh-term
 
 # 本地 tarball 开发
 pnpm pack
-dsh plugin --profile web add ./dsh-term-0.2.24.tgz
+dsh plugin --profile web add ./dsh-term-0.2.25.tgz
 
 # GitHub 仓库
 dsh plugin --profile web add github:you/dsh-term
@@ -90,6 +90,14 @@ dsh plugin --profile web add github:you/dsh-term
 ### DSHM（HarmonyOS 端侧）
 
 本插件是纯 JS（无原生模块、无构建步骤），可按端侧插件安装通道安装（`pnpm add` 假壳或设置 → 插件 → 安装插件）。安装后需重启 DSHM 应用才挂载生效。
+
+手机档 DSHM 的 Host 以 `--jitless` 运行，`WebAssembly` 不存在；`ssh2` 在模块加载时会初始化 wasm 版 Poly1305，未处理的 rejection 会让 `dsh-app-boot` 判定为致命加载失败、Host 在监听端口前退出（表现为「Node 已启动，但 3120 端口未应答」）。0.2.25 起做了两件事规避：
+
+- 在加载 `ssh2` 前把它的 `poly1305.js` 预置成占位模块（并拦截该模块请求），让 `crypto.init` 正常 resolve；
+- 无 WebAssembly 时 SSH 只协商 `aes{256,128}-gcm@openssh.com` / `aes{256,192,128}-ctr`，不触碰 chacha20-poly1305；
+- 启动期不加载 `ssh2`，诊断改为 `/api/dsh-term/health?diag=1` 按需触发。
+
+回归验证：`pnpm test:jitless`（需要 Node 支持 `--jitless`）。
 
 ## 前置条件
 
@@ -116,6 +124,7 @@ pnpm preview   # 用真实渲染结果生成 test/.out/preview*.html，便于视
 - 「自定义命令」按空白朴素切分，不支持带引号的参数。
 - 中文/IME 输入（合成法）未完整支持，适合 ASCII 命令行场景。
 - 监控仅支持 Linux；BSD/macOS 主机会显示不可用。
+- 在无 WebAssembly 的宿主（DSHM 手机档 `--jitless`）上不能使用 chacha20-poly1305，SSH 只协商 AES-GCM/CTR；需要该算法的服务器会连接失败。
 
 ## License
 
