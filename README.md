@@ -79,7 +79,7 @@ dsh plugin --profile web add dsh-term
 
 # 本地 tarball 开发
 pnpm pack
-dsh plugin --profile web add ./dsh-term-0.2.41.tgz
+dsh plugin --profile web add ./dsh-term-0.2.42.tgz
 
 # GitHub 仓库
 dsh plugin --profile web add github:you/dsh-term
