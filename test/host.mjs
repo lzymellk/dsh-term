@@ -38,6 +38,7 @@ assert.ok(MONITOR_CMD.includes("/proc/stat"));
 assert.ok(MONITOR_CMD.includes("/proc/meminfo"));
 assert.ok(MONITOR_CMD.includes("DSHTERM_NET"));
 assert.ok(MONITOR_CMD.includes("DSHTERM_DF"));
+assert.ok(MONITOR_CMD.includes("uname -m"));
 
 const sampleA = `DSHTERM_UPTIME
 12345.67 23456.78
@@ -73,20 +74,25 @@ web-01
 DSHTERM_OS
 NAME="Ubuntu"
 PRETTY_NAME="Ubuntu 22.04.3 LTS"
+DSHTERM_ARCH
+x86_64
 `;
 
 const first = computeMonitor(parseMonitorBlocks(sampleA), null, 1_000_000);
 assert.equal(first.metrics.hostname, "web-01");
 assert.equal(first.metrics.supported, true);
 assert.equal(first.metrics.osName, "Ubuntu 22.04.3 LTS");
+assert.equal(first.metrics.arch, "x86_64");
 assert.equal(first.metrics.uptime, 12345.67);
 assert.equal(first.metrics.load1, 0.52);
 assert.equal(first.metrics.diskUse, 25);
 assert.equal(first.metrics.diskTotal, 20971520 * 1024);
 assert.equal(first.metrics.diskUsed, 5242880 * 1024);
+assert.equal(first.metrics.diskFree, (20971520 - 5242880) * 1024);
 assert.equal(first.metrics.cpu, null, "首次采样没有 CPU 差值");
 assert.equal(first.metrics.memTotal, 2048000 * 1024);
 assert.equal(first.metrics.memUsed, 1024000 * 1024);
+assert.equal(first.metrics.memFree, 1024000 * 1024);
 assert.equal(Math.round(first.metrics.mem * 100) / 100, 50);
 assert.equal(first.snap.net.rx, 1000000, "lo 不计入网络流量");
 assert.equal(first.snap.net.tx, 2000000);
@@ -129,6 +135,13 @@ const empty = computeMonitor(parseMonitorBlocks("DSHTERM_STAT\n"), null, 1);
 assert.equal(empty.metrics.supported, false, "非 Linux 主机应标记为不支持");
 
 const opts = buildSshOptions({ host: "1.2.3.4", port: "2222", user: "root", password: "x", acceptHostKey: true });assert.equal(opts.host, "1.2.3.4");
+if (typeof WebAssembly === "undefined") {
+  assert.ok(opts.algorithms && Array.isArray(opts.algorithms.cipher), "无 WebAssembly 时应限制到 AES 套件");
+  assert.ok(!opts.algorithms.cipher.includes("chacha20-poly1305@openssh.com"), "不应再协商 chacha20-poly1305");
+  assert.ok(opts.algorithms.cipher.includes("aes256-ctr"));
+} else {
+  assert.equal(opts.algorithms, undefined, "有 WebAssembly 时保持 ssh2 默认套件");
+}
 assert.equal(opts.port, 2222);
 assert.equal(opts.username, "root");
 assert.equal(opts.password, "x");
