@@ -1,6 +1,6 @@
 {
   "name": "dsh-term",
-  "version": "0.2.43",
+  "version": "0.2.44",
   "type": "module",
   "description": "左侧边栏 SSH 终端：服务器标签页自动连接并监控 CPU/内存/流量，点选服务器打开终端标签页。",
   "keywords": [
