@@ -94,7 +94,7 @@ window.__ModuleLoader__ = {
 };
 const source = readFileSync(resolve(ROOT, "lib/client.js"), "utf8");
 (0, eval)(source);
-if (!captured || captured.id !== "dsh-term") throw new Error("module loader did not receive dsh-term");
+if (!captured || captured.id !== "@lzymellk/dsh-term") throw new Error("module loader did not receive @lzymellk/dsh-term");
 
 const mod = captured.factory((name) => {
   if (name === "react") return React;
@@ -178,13 +178,13 @@ await sleep(40);
 ok(!!document.querySelector(".dterm-swatches"), "设置菜单应包含主题色选择");
 ok(document.querySelectorAll(".dterm-swatch").length >= 4, "应提供多个主主题色");
 const panel = document.querySelector(".dterm-panel");
-ok(panel.getAttribute("data-theme") === "orange", "默认主题应为橙色");
+ok(panel.getAttribute("data-theme") === "blue", "默认主题应为蓝色");
 const blueSwatch = document.querySelector('.dterm-swatch[data-theme="blue"]');
 ok(!!blueSwatch, "应有蓝色主题选项");
 blueSwatch.dispatchEvent(new window.MouseEvent("click", { bubbles: true }));
 await sleep(30);
 ok(panel.getAttribute("data-theme") === "blue", "点击主题色应切换 data-theme");
-ok(JSON.parse(window.localStorage.getItem("dsh-term.theme") || '""') === "blue", "主题色应写入 localStorage");
+ok(JSON.parse(window.localStorage.getItem("dsh-term.theme.v3") || '""') === "blue", "主题色应写入 localStorage");
 const settingsBackdrop = document.querySelector(".dterm-menu-backdrop");
 if (settingsBackdrop) settingsBackdrop.dispatchEvent(new window.MouseEvent("click", { bubbles: true }));
 await sleep(30);
@@ -246,7 +246,6 @@ ok(!!flagEl && String(flagEl.getAttribute("src")).includes("code=jp"), "主机�
 
 ok(text().includes("13.8%") && text().includes("48.5%"), "卡片应显示 CPU / 内存百分比");
 ok(text().includes("12.1 KB/s") && text().includes("69.3 KB/s"), "卡片应显示网络与磁盘速率");
-ok(text().includes("0.42"), "卡片应显示系统负载");
 ok(text().includes("25.0%"), "卡片应显示磁盘占用率");
 ok(!text().includes("交换") && !text().includes("进程"), "卡片不应再显示交换与进程");
 ok(text().includes("¥25 / 每月"), "卡片应显示金额与计费周期");

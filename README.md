@@ -81,7 +81,7 @@ dsh plugin --profile web add @lzymellk/dsh-term
 
 # 本地 tarball 开发（scoped 包的 tarball 名为 lzymellk-dsh-term-x.y.z.tgz）
 pnpm pack
-dsh plugin --profile web add ./lzymellk-dsh-term-0.2.46.tgz
+dsh plugin --profile web add ./lzymellk-dsh-term-0.2.47.tgz
 
 # GitHub 仓库
 dsh plugin --profile web add github:lzymellk/dsh-term
